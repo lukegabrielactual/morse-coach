@@ -318,7 +318,7 @@
             font-family: 'JetBrains Mono', monospace;
             font-size: 1.5rem;
             text-align: center;
-            width: 120px;
+            width: 200px;
             padding: 0.5rem;
             background: var(--bg);
             border: 2px solid var(--border);
@@ -633,24 +633,65 @@
             'Y': '-.--', 'Z': '--..'
         };
         
-        // Simple words buildable from learned letters
+        // Words and phrases buildable from learned letters
+        // Organized by minimum letters needed (index in LETTERS array)
         const WORDS = [
-            // E, T
+            // E, T (2 letters)
             'TEE',
-            // + A, O
+            // + A, O (4 letters)
             'ATE', 'EAT', 'TEA', 'TOE', 'TOO', 'TAT', 'OAT',
-            // + I, N
-            'TIN', 'TAN', 'ANT', 'NOT', 'NIT', 'INN', 'ION', 'INTO',
-            // + S, H
+            // + I, N (6 letters)
+            'TIN', 'TAN', 'ANT', 'NOT', 'NIT', 'INN', 'ION', 'INTO', 'NATION',
+            // + S, H (8 letters)
             'SIT', 'SET', 'THE', 'HIT', 'HIS', 'HAS', 'HAT', 'HOT', 'SHE', 'THIS', 'THAT',
-            // + R, D
+            'SHINE', 'SAINT', 'NOISE', 'THOSE', 'THESE', 'STATION',
+            // + R, D (10 letters)
             'RED', 'RAN', 'RAT', 'RID', 'HAD', 'DID', 'AND', 'END', 'RIDE', 'SIDE', 'THEN',
-            // + L, C
+            'TRAIN', 'ROADS', 'RAISE', 'THEIR', 'THIRD', 'THREAD', 'RAINED', 'HARDEN',
+            // + L, C (12 letters)
             'LET', 'LOT', 'LAD', 'CAN', 'CAT', 'COT', 'CALL', 'COLD', 'HELD',
-            // + U, M
+            'CASTLE', 'LISTEN', 'SILENT', 'CANDLE', 'CIRCLE', 'CHILDREN', 'CENTRAL',
+            // + U, M (14 letters)
             'MAN', 'MEN', 'MUD', 'SUM', 'RUM', 'MUCH', 'MUST', 'COME', 'HOME',
-            // + W, F
-            'WAS', 'WAR', 'WET', 'WIN', 'FOR', 'FAN', 'FIT', 'WITH', 'FROM', 'WHAT', 'WHEN'
+            'MUSIC', 'HUMAN', 'MEDIUM', 'CUSTOM', 'MUSICAL', 'DOCUMENT', 'MOUNTAIN',
+            // + W, F (16 letters)
+            'WAS', 'WAR', 'WET', 'WIN', 'FOR', 'FAN', 'FIT', 'WITH', 'FROM', 'WHAT', 'WHEN',
+            'FLOWER', 'WINTER', 'FOLLOW', 'WONDERFUL', 'WATCHFUL', 'FAITHFUL',
+            // + G, Y (18 letters)
+            'GYM', 'GUY', 'GAY', 'YET', 'YES', 'GRAY', 'YOUNG', 'ANGRY', 'SIGHT',
+            'MIGHTY', 'FLYING', 'CRYING', 'HUNGRY', 'STAYING', 'ANYTHING',
+            // + P, B (20 letters)
+            'PIG', 'BIG', 'BAD', 'BED', 'PEN', 'PAY', 'BAY', 'BABY', 'HAPPY', 'BRING',
+            'PROBLEM', 'PUBLISH', 'CAPABLE', 'PROBABLE', 'BIRTHDAY', 'HOPEFULLY',
+            // + V, K (22 letters)
+            'VAN', 'KEY', 'SKY', 'VERY', 'FIVE', 'GIVE', 'OVER', 'EVEN', 'KING', 'KICK',
+            'VIKING', 'INVOKE', 'REVOKE', 'SURVIVE', 'DISCOVER', 'ACTIVE',
+            // + J, X (24 letters)
+            'JAM', 'JAR', 'JOB', 'JOY', 'BOX', 'FOX', 'MIX', 'WAX', 'SIX', 'TAXI',
+            'MAJOR', 'JINXED', 'JOYFUL', 'GALAXY', 'COMPLEX', 'EXACTLY', 'SUBJECT',
+            // + Q, Z (26 letters - all!)
+            'ZOO', 'ZIP', 'ZERO', 'ZONE', 'QUIZ', 'QUIT', 'QUEEN', 'QUICK', 'QUIET',
+            'FREEZE', 'BREEZE', 'PIZZAZ', 'QUICKLY', 'EQUALLY', 'SQUEEZE', 'RECOGNIZE'
+        ];
+        
+        // Phrases for advanced practice (10+ letters learned)
+        const PHRASES = [
+            // 10 letters (through D)
+            'THE END', 'IS IT', 'IT IS', 'AND THE', 'IN THE',
+            // 12 letters (through C)
+            'CALL IT', 'LET IT', 'CAN DO', 'THE LIST', 'ALL DONE',
+            // 14 letters (through M)
+            'COME IN', 'MUCH MORE', 'THE MAN', 'MUST DO', 'SOME TIME',
+            // 16 letters (through F)
+            'WHAT IF', 'FROM NOW', 'WITH US', 'FIRST AID', 'WAIT FOR',
+            // 18 letters (through Y)
+            'VERY GOOD', 'STAY SAFE', 'MANY WAYS', 'YOUNG MAN', 'HAPPY DAY',
+            // 20 letters (through B)
+            'BRING IT', 'BIG PROBLEM', 'HAPPY BIRTHDAY', 'BEST WISHES', 'POSSIBLY',
+            // 22+ letters
+            'OVER AND OUT', 'VERY WELL', 'THANK YOU', 'GOOD LUCK', 'STAND BY',
+            // Ham radio phrases
+            'CQ CQ CQ', 'DE', 'QSL', 'RST', 'SEVENTY THREE', 'BEST REGARDS'
         ];
         
         const ENCOURAGEMENTS = ['Perfect!', 'Great!', 'Nice!', 'Excellent!', '🎯', '✨', 'Spot on!'];
@@ -670,7 +711,12 @@
             consecutiveWrong: 0,
             replayCount: 0,
             isPlaying: false,
-            autoTimer: null
+            autoTimer: null,
+            hintTimer: null,
+            inactivityTimer: null,
+            hintsRevealed: 0,
+            lastInteraction: Date.now(),
+            soundsStopped: false
         };
 
         // Audio
@@ -702,8 +748,27 @@
             let time = audioCtx.currentTime + 0.05;
             let visualDelay = 50;
             
+            const wordGap = dot * 20; // Longer gap between words in phrases
+            
             for (let c = 0; c < text.length; c++) {
-                const morse = MORSE[text[c]];
+                const char = text[c];
+                
+                // Handle space between words
+                if (char === ' ') {
+                    if (showVisual) {
+                        setTimeout(() => {
+                            const sp = document.createElement('span');
+                            sp.textContent = '   ';
+                            sp.style.opacity = '0.3';
+                            display.appendChild(sp);
+                        }, visualDelay);
+                    }
+                    visualDelay += wordGap * 1000;
+                    time += wordGap;
+                    continue;
+                }
+                
+                const morse = MORSE[char];
                 if (!morse) continue;
                 
                 for (let i = 0; i < morse.length; i++) {
@@ -739,7 +804,8 @@
                     time += dur + gap;
                 }
                 
-                if (c < text.length - 1) {
+                // Gap after letter (but not if next char is space or end)
+                if (c < text.length - 1 && text[c + 1] !== ' ') {
                     if (showVisual) {
                         setTimeout(() => {
                             const sp = document.createElement('span');
@@ -804,13 +870,27 @@
             return WORDS.filter(w => w.split('').every(c => letters.includes(c)));
         }
         
+        function getAvailablePhrases() {
+            const letters = getLetters();
+            return PHRASES.filter(p => p.split('').every(c => c === ' ' || letters.includes(c)));
+        }
+        
         function pickQuestion() {
             const letters = getLetters();
+            const roll = Math.random();
             
-            // Once we have 3+ letters, 30% chance to use words
+            // With 10+ letters, 15% chance for phrases
+            if (letters.length >= 10) {
+                const phrases = getAvailablePhrases();
+                if (phrases.length > 0 && roll < 0.15) {
+                    return phrases[Math.floor(Math.random() * phrases.length)];
+                }
+            }
+            
+            // Once we have 3+ letters, 35% chance to use words
             if (letters.length >= 3) {
                 const words = getAvailableWords();
-                if (words.length > 0 && Math.random() < 0.3) {
+                if (words.length > 0 && roll < 0.50) { // 15% phrases + 35% words = 50% total
                     return words[Math.floor(Math.random() * words.length)];
                 }
             }
@@ -856,47 +936,92 @@
         
         async function nextQuestion() {
             clearTimeout(state.autoTimer);
+            clearTimeout(state.hintTimer);
+            clearTimeout(state.inactivityTimer);
             
             state.current = pickQuestion();
             state.replayCount = 0;
+            state.hintsRevealed = 0;
+            state.soundsStopped = false;
             
             document.getElementById('morseLive').innerHTML = '';
             document.getElementById('answerLetter').textContent = '';
+            document.getElementById('answerLetter').style.opacity = '1';
             document.getElementById('answerMorse').textContent = '';
             document.getElementById('feedback').textContent = '';
             document.getElementById('feedback').className = 'feedback';
             
             const input = document.getElementById('answerInput');
             input.value = '';
+            const charCount = state.current.replace(/ /g, '').length;
+            const hasSpace = state.current.includes(' ');
             input.maxLength = state.current.length;
-            input.placeholder = state.current.length > 1 ? state.current.length + ' letters' : '?';
+            input.placeholder = hasSpace ? 'phrase' : (charCount > 1 ? charCount + ' letters' : '?');
             input.focus();
             
             document.getElementById('status').textContent = '🎧 Listen...';
             document.getElementById('status').classList.add('listening');
             
+            resetInteraction();
+            startHintTimer();
+            
             await playMorse(state.current);
             
-            document.getElementById('status').textContent = state.current.length > 1 
-                ? `Type the ${state.current.length} letters` 
-                : 'What letter?';
+            document.getElementById('status').textContent = hasSpace 
+                ? `Type the phrase (${state.current.split(' ').length} words)`
+                : (charCount > 1 ? `Type the ${charCount} letters` : 'What letter?');
             document.getElementById('status').classList.remove('listening');
             
             startAutoReplay();
         }
         
+        function resetInteraction() {
+            state.lastInteraction = Date.now();
+            state.soundsStopped = false;
+            clearTimeout(state.inactivityTimer);
+            state.inactivityTimer = setTimeout(() => {
+                state.soundsStopped = true;
+                clearTimeout(state.autoTimer);
+                document.getElementById('status').textContent = 'Paused - click or type to continue';
+            }, 60000); // Stop after 60s inactivity
+        }
+        
+        function startHintTimer() {
+            clearTimeout(state.hintTimer);
+            state.hintsRevealed = 0;
+            state.hintTimer = setTimeout(revealNextHint, 15000);
+        }
+        
+        function revealNextHint() {
+            if (state.phase !== 'training' || state.hintsRevealed >= state.current.length) return;
+            
+            state.hintsRevealed++;
+            const revealed = state.current.substring(0, state.hintsRevealed);
+            const hidden = '·'.repeat(state.current.length - state.hintsRevealed);
+            
+            document.getElementById('answerLetter').textContent = revealed + hidden;
+            document.getElementById('answerLetter').style.opacity = '0.5';
+            
+            if (state.hintsRevealed < state.current.length) {
+                state.hintTimer = setTimeout(revealNextHint, 15000);
+            }
+        }
+        
         function startAutoReplay() {
             clearTimeout(state.autoTimer);
             state.autoTimer = setTimeout(async () => {
-                if (state.phase === 'training' && state.replayCount < 10) {
+                if (state.phase === 'training' && !state.isPlaying && !state.soundsStopped) {
                     state.replayCount++;
-                    document.getElementById('status').textContent = `Replay ${state.replayCount}/10`;
+                    document.getElementById('status').textContent = 'Listen again...';
                     await playMorse(state.current);
-                    document.getElementById('status').textContent = 'What letter?';
-                    if (state.replayCount < 10) startAutoReplay();
-                    else revealAnswer();
+                    const hasSpace = state.current.includes(' ');
+                    const charCount = state.current.replace(/ /g, '').length;
+                    document.getElementById('status').textContent = hasSpace 
+                        ? `Type the phrase (${state.current.split(' ').length} words)`
+                        : (charCount > 1 ? `Type the ${charCount} letters` : 'What letter?');
+                    startAutoReplay(); // Keep looping until they answer
                 }
-            }, 5000);
+            }, 4000);
         }
         
         async function submitAnswer(answer) {
@@ -953,26 +1078,6 @@
             setTimeout(() => nextQuestion(), isCorrect ? 1000 : 2000);
         }
         
-        function revealAnswer() {
-            clearTimeout(state.autoTimer);
-            
-            state.totalAttempts++;
-            state.levelAttempts++;
-                state.streak = 0;
-            state.consecutiveWrong++;
-            
-            document.getElementById('answerLetter').textContent = state.current;
-            document.getElementById('answerMorse').textContent = getMorseDisplay(state.current);
-            document.getElementById('feedback').textContent = 'Revealed after 10 replays';
-            document.getElementById('feedback').className = 'feedback wrong';
-            document.getElementById('status').textContent = '';
-            
-            playMorse(state.current);
-                updateStats();
-            updateProgress();
-            
-            setTimeout(() => nextQuestion(), 2500);
-        }
         
         function checkAdvance() {
             // Need 50 attempts with 90% accuracy (research-backed threshold)
@@ -1234,20 +1339,29 @@
 
         // Input handling
         document.getElementById('answerInput').addEventListener('keydown', async (e) => {
+            resetInteraction();
+            
+            // Resume if sounds were stopped
+            if (state.soundsStopped && state.phase === 'training') {
+                state.soundsStopped = false;
+                startAutoReplay();
+            }
+            
             if (e.key === 'Enter') {
                 const input = e.target;
                 const answer = input.value.toUpperCase().trim();
                 
                 if (!answer) {
+                    // Manual replay on Enter with empty input
                     state.replayCount++;
-                    if (state.replayCount >= 10) {
-                        revealAnswer();
-                    } else {
-                        document.getElementById('status').textContent = `Replay ${state.replayCount}/10`;
-                        await playMorse(state.current);
-                        document.getElementById('status').textContent = 'What letter?';
-                        startAutoReplay();
-                    }
+                    document.getElementById('status').textContent = 'Replaying...';
+                    await playMorse(state.current);
+                    const hasSpace = state.current.includes(' ');
+                    const charCount = state.current.replace(/ /g, '').length;
+                    document.getElementById('status').textContent = hasSpace 
+                        ? `Type the phrase (${state.current.split(' ').length} words)`
+                        : (charCount > 1 ? `Type the ${charCount} letters` : 'What letter?');
+                    startAutoReplay();
                     return;
                 }
                 
@@ -1256,12 +1370,23 @@
         });
         
         document.getElementById('answerInput').addEventListener('input', (e) => {
+            resetInteraction();
+            clearTimeout(state.hintTimer); // Stop hints once they start typing
+            
+            // Resume if sounds were stopped
+            if (state.soundsStopped && state.phase === 'training') {
+                state.soundsStopped = false;
+                startAutoReplay();
+            }
+            
             const input = e.target;
-            if (input.value.length >= state.current.length && /^[a-zA-Z]+$/.test(input.value)) {
+            const value = input.value.toUpperCase();
+            // Auto-submit when length matches (for words/phrases) or valid single letter
+            if (value.length >= state.current.length && /^[a-zA-Z\s]+$/.test(value)) {
                 clearTimeout(state.autoTimer);
                 setTimeout(() => {
                     if (state.phase === 'training') {
-                        submitAnswer(input.value.toUpperCase());
+                        submitAnswer(value.trim().replace(/\s+/g, ' '));
                     }
                 }, 100);
             }
@@ -1270,11 +1395,37 @@
         // Global keyboard - click reference to hear
         document.addEventListener('keydown', async (e) => {
             if (e.target.tagName === 'INPUT') return;
+            
+            resetInteraction();
+            
+            // Resume if sounds were stopped
+            if (state.soundsStopped && state.phase === 'training') {
+                state.soundsStopped = false;
+                document.getElementById('answerInput').focus();
+                startAutoReplay();
+                return;
+            }
+            
             const l = e.key.toUpperCase();
             if (MORSE[l]) {
                 e.preventDefault();
                 await initAudio();
                 playMorse(l);
+            }
+        });
+        
+        // Click on main area to resume if paused
+        document.querySelector('.main-area').addEventListener('click', () => {
+            if (state.soundsStopped && state.phase === 'training') {
+                resetInteraction();
+                state.soundsStopped = false;
+                document.getElementById('answerInput').focus();
+                const hasSpace = state.current.includes(' ');
+                const charCount = state.current.replace(/ /g, '').length;
+                document.getElementById('status').textContent = hasSpace 
+                    ? `Type the phrase (${state.current.split(' ').length} words)`
+                    : (charCount > 1 ? `Type the ${charCount} letters` : 'What letter?');
+                startAutoReplay();
             }
         });
 
