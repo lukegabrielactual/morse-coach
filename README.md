@@ -25,7 +25,7 @@ A vibecoding project to learn Morse code the right way. I kept blowing up my fri
 ## 🧠 Based on Research
 
 
-This trainer incorporates features based on studies about how we learn and an adaptation of the Koch method for learning More Code :
+This trainer incorporates features based on studies about how we learn and an adaptation of the Koch method for learning Morse Code :
 
 
 - **Multi-modal learning** — Combining audio + visual + motor/tactile (typing) creates stronger neural pathways
