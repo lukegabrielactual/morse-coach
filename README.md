@@ -80,9 +80,17 @@ Cloudflare rebuilds and redeploys on every push to `main`.
 Until the custom domain is attached, the site is live at the project's `*.pages.dev` URL.
 
 <details>
-<summary>Alternative: deploy from CI with Wrangler</summary>
+<summary>Alternative: deploy from GitHub Actions with Wrangler</summary>
 
-If you'd rather push from GitHub Actions instead of Cloudflare's Git integration, use [`cloudflare/wrangler-action`](https://github.com/cloudflare/wrangler-action) with `pages deploy . --project-name=morse-coach`, and add `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` as repo secrets. The Git integration above needs none of this.
+Instead of Cloudflare's Git integration, you can deploy from CI via
+[`.github/workflows/deploy-cloudflare.yml`](.github/workflows/deploy-cloudflare.yml).
+It runs on every push to `main` and uses [`cloudflare/wrangler-action`](https://github.com/cloudflare/wrangler-action)
+to `pages deploy`. Add two repo secrets (**Settings → Secrets and variables → Actions**):
+
+- `CLOUDFLARE_API_TOKEN` — scoped token with **Account → Cloudflare Pages → Edit** (add **Zone → DNS → Edit** + **Zone → Zone → Read** if you also manage DNS from CI)
+- `CLOUDFLARE_ACCOUNT_ID` — your account ID (Cloudflare dashboard → any domain → **API → Account ID**)
+
+The token lives only in GitHub secrets — never in the repo or logs. Pick **one** path: the dashboard Git integration above *or* this workflow, not both.
 </details>
 
 
