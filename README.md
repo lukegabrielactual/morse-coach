@@ -7,6 +7,16 @@
 A vibecoding project to learn Morse code the right way. I kept blowing up my friends in *Keep Talking and Nobody Explodes* because I couldn't handle the Morse modules. Existing trainers online didnt work for me —  So I built this.
 
 
+## 🌐 Website
+
+Live at **[morsecoach.com](https://morsecoach.com)** *(once the domain is configured — see [Deploying](#-deploying))*.
+
+The site is two static files, no build step:
+
+- `index.html` — landing page (features, how it works, the research)
+- `app.html` — the trainer itself
+
+
 ## 🚀 Try It
 
 
@@ -38,13 +48,50 @@ This trainer incorporates features based on studies about how we learn and an ad
 ## 🚀 Getting Started
 
 
-Simply open `index.html` in any modern browser. No server required!
+Just visit **[morsecoach.com](https://morsecoach.com)** — or run it locally. No server, no build, no dependencies:
 
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/morse-coach.git
-open morse-coach/index.html
+git clone https://github.com/lukegabrielactual/morse-coach.git
+open morse-coach/index.html   # landing page
+open morse-coach/app.html     # jump straight to the trainer
 ```
+
+
+## 🌍 Deploying (Cloudflare Pages)
+
+The site is plain static files, so it deploys to **Cloudflare Pages** with no build step. Everything — hosting, DNS, and SSL — lives in one Cloudflare account.
+
+**1. Register the domain** (one-time, dashboard only): in Cloudflare, **Domain Registration → Register Domains**, search `morsecoach.com`, and complete checkout (~$10/yr for `.com`). This adds the zone to your account automatically.
+
+**2. Create the Pages project** — connect this repo:
+
+- Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git**
+- Pick `lukegabrielactual/morse-coach`, production branch `main`
+- Build settings:
+  - **Framework preset:** `None`
+  - **Build command:** *(leave empty)*
+  - **Build output directory:** `/`
+
+Cloudflare rebuilds and redeploys on every push to `main`.
+
+**3. Add the custom domain** — in the Pages project → **Custom domains → Set up a domain** → `morsecoach.com` (and `www.morsecoach.com`). Because the domain is in the same account, Cloudflare creates the DNS records and provisions SSL for you.
+
+Until the custom domain is attached, the site is live at the project's `*.pages.dev` URL.
+
+<details>
+<summary>Alternative: deploy from GitHub Actions with Wrangler</summary>
+
+Instead of Cloudflare's Git integration, you can deploy from CI via
+[`.github/workflows/deploy-cloudflare.yml`](.github/workflows/deploy-cloudflare.yml).
+It runs on every push to `main` and uses [`cloudflare/wrangler-action`](https://github.com/cloudflare/wrangler-action)
+to `pages deploy`. Add two repo secrets (**Settings → Secrets and variables → Actions**):
+
+- `CLOUDFLARE_API_TOKEN` — scoped token with **Account → Cloudflare Pages → Edit** (add **Zone → DNS → Edit** + **Zone → Zone → Read** if you also manage DNS from CI)
+- `CLOUDFLARE_ACCOUNT_ID` — your account ID (Cloudflare dashboard → any domain → **API → Account ID**)
+
+The token lives only in GitHub secrets — never in the repo or logs. Pick **one** path: the dashboard Git integration above *or* this workflow, not both.
+</details>
 
 
 ## 🎮 How It Works

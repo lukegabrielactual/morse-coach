@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Morse Coach — Trainer</title>
+    <meta name="description" content="Learn Morse code the Koch way: hear it, type it, get instant feedback. Frequency-based, research-backed practice that adapts to you.">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --border: #30363d;
+            --text: #e6edf3;
+            --text-dim: #7d8590;
+            --yellow: #f0c14b;
+            --green: #3fb950;
+            --green-bg: rgba(63, 185, 80, 0.15);
+            --red: #f85149;
+            --red-bg: rgba(248, 81, 73, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        .page-wrapper {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .sidebar {
+            width: 120px;
+            flex-shrink: 0;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 0.75rem;
+            height: fit-content;
+            position: sticky;
+            top: 1rem;
+        }
+
+        .sidebar h3 {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+            text-align: center;
+        }
+
+        .sidebar-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .sidebar-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.3rem 0.5rem;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: var(--bg);
+        }
+
+        .sidebar-item:hover {
+            background: var(--border);
+        }
+
+        .sidebar-item.learned {
+            background: rgba(240, 193, 75, 0.1);
+            border: 1px solid rgba(240, 193, 75, 0.3);
+        }
+
+        .sidebar-item.locked {
+            opacity: 0.4;
+        }
+
+        .sidebar-item .letter {
+            font-weight: 600;
+            color: var(--yellow);
+        }
+
+        .sidebar-item.locked .letter {
+            color: var(--text-dim);
+        }
+
+        .sidebar-item .morse {
+            color: var(--text-dim);
+            font-size: 0.65rem;
+        }
+
+        @media (max-width: 800px) {
+            .sidebar {
+                display: none;
+            }
+        }
+
+        @media (min-width: 801px) {
+            .reference {
+                display: none;
+            }
+        }
+
+        .app {
+            max-width: 600px;
+            flex: 1;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--yellow);
+        }
+
+        .header-btns {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .icon-btn {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .icon-btn:hover {
+            background: var(--border);
+        }
+
+        .icon-btn.muted {
+            opacity: 0.5;
+        }
+
+        /* Stats */
+        .stats-row {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat {
+            flex: 1;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 0.75rem;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--yellow);
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Main Area */
+        .main-area {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            min-height: 300px;
+        }
+
+        /* Welcome */
+        .welcome {
+            text-align: center;
+        }
+
+        .welcome h1 {
+            font-size: 1.75rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .welcome p {
+            color: var(--text-dim);
+            margin-bottom: 1.5rem;
+        }
+
+        .start-btn {
+            background: var(--yellow);
+            color: var(--bg);
+            border: none;
+            padding: 0.875rem 2rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .start-btn:hover {
+            filter: brightness(1.1);
+        }
+
+        /* Training */
+        .training {
+            display: none;
+            text-align: center;
+        }
+
+        .status {
+            font-size: 0.9rem;
+            color: var(--text-dim);
+            margin-bottom: 1rem;
+        }
+
+        .status.listening {
+            color: var(--yellow);
+        }
+
+        .morse-display {
+            min-height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .morse-live {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 2.5rem;
+            color: var(--yellow);
+            letter-spacing: 0.3em;
+        }
+
+        .morse-symbol {
+            display: inline-block;
+            animation: pop 0.1s ease-out;
+        }
+
+        @keyframes pop {
+            from { transform: scale(1.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .answer-area {
+            min-height: 80px;
+            margin-bottom: 1rem;
+        }
+
+        .answer-letter {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 3rem;
+            font-weight: 700;
+        }
+
+        .answer-morse {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-dim);
+            letter-spacing: 0.2em;
+        }
+
+        .feedback {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-top: 0.5rem;
+        }
+
+        .feedback.correct {
+            color: var(--green);
+        }
+
+        .feedback.wrong {
+            color: var(--red);
+        }
+
+        .input-row {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .answer-input {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.5rem;
+            text-align: center;
+            width: 200px;
+            padding: 0.5rem;
+            background: var(--bg);
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            text-transform: uppercase;
+        }
+
+        .answer-input:focus {
+            outline: none;
+            border-color: var(--yellow);
+        }
+
+        .input-hint {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+        }
+
+        /* Progress */
+        .progress-section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            font-size: 0.85rem;
+        }
+
+        .progress-hint {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+        }
+
+        .letter-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .letter-btn {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            font-weight: 600;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: var(--bg);
+            color: var(--text-dim);
+        }
+
+        .letter-btn:hover {
+            border-color: var(--yellow);
+            color: var(--text);
+        }
+
+        .letter-btn.learned {
+            background: rgba(240, 193, 75, 0.15);
+            color: var(--yellow);
+            border-color: rgba(240, 193, 75, 0.3);
+        }
+
+        .letter-btn.current {
+            background: var(--yellow);
+            color: var(--bg);
+            border-color: var(--yellow);
+        }
+
+        .letter-btn.target {
+            border-color: var(--green);
+            box-shadow: 0 0 0 2px rgba(63, 185, 80, 0.3);
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: var(--bg);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 0.5rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--yellow);
+            border-radius: 3px;
+            transition: width 0.3s;
+            width: 0%;
+        }
+
+        .progress-status {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            text-align: center;
+        }
+
+        /* Reference */
+        .reference {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem;
+        }
+
+        .reference-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+        }
+
+        .reference-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(65px, 1fr));
+            gap: 0.4rem;
+        }
+
+        .ref-item {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg);
+            border-radius: 6px;
+            padding: 0.4rem;
+            text-align: center;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+
+        .ref-item:hover {
+            border-color: var(--yellow);
+        }
+
+        .ref-item.learned {
+            border-color: rgba(240, 193, 75, 0.3);
+        }
+
+        .ref-letter {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--yellow);
+        }
+
+        .ref-morse {
+            font-size: 0.65rem;
+            color: var(--text-dim);
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 1.5rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--surface);
+            border: 2px solid var(--green);
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 100;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .toast.warning {
+            border-color: var(--yellow);
+        }
+
+        .toast-btn {
+            background: var(--green);
+            color: var(--bg);
+            border: none;
+            padding: 0.4rem 0.75rem;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .toast.warning .toast-btn {
+            background: var(--yellow);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="page-wrapper">
+        <!-- Left Sidebar: A-M -->
+        <div class="sidebar" id="sidebarLeft"></div>
+
+        <div class="app">
+        <!-- Header -->
+        <div class="header">
+            <a href="./" class="logo" style="text-decoration:none;color:inherit">⚡ Morse Coach</a>
+            <div class="header-btns">
+                <button class="icon-btn" id="muteBtn" onclick="toggleMute()">🔊</button>
+                <button class="icon-btn" onclick="resetProgress()">🔄</button>
+        </div>
+        </div>
+        
+        <!-- Stats -->
+        <div class="stats-row">
+            <div class="stat">
+                <div class="stat-value" id="statAccuracy">0%</div>
+                <div class="stat-label">Accuracy</div>
+        </div>
+            <div class="stat">
+                <div class="stat-value" id="statStreak">0</div>
+                <div class="stat-label">Streak</div>
+        </div>
+            <div class="stat">
+                <div class="stat-value" id="statLetters">2</div>
+                <div class="stat-label">Letters</div>
+        </div>
+            <div class="stat">
+                <div class="stat-value" id="statTotal">0</div>
+                <div class="stat-label">Total</div>
+            </div>
+        </div>
+        
+        <!-- Main Area -->
+        <div class="main-area">
+            <!-- Welcome -->
+            <div class="welcome" id="welcome">
+                <h1>Learn Morse Code</h1>
+                <p>Start with E and T, the most common letters. Add more as you master them. 90% accuracy over 50 attempts unlocks the next letter.</p>
+                <button class="start-btn" onclick="startTraining()">Start Learning</button>
+        </div>
+        
+            <!-- Training -->
+            <div class="training" id="training">
+                <div class="status" id="status">Listen...</div>
+                
+                <div class="morse-display">
+                    <div class="morse-live" id="morseLive"></div>
+    </div>
+
+                <div class="answer-area">
+                    <div class="answer-letter" id="answerLetter"></div>
+                    <div class="answer-morse" id="answerMorse"></div>
+                <div class="feedback" id="feedback"></div>
+            </div>
+            
+                <div class="input-row">
+                    <input type="text" class="answer-input" id="answerInput" maxlength="5" autocomplete="off" placeholder="?">
+            </div>
+                <div class="input-hint">Type what you hear • Enter to replay</div>
+                </div>
+            </div>
+
+        <!-- Progress -->
+        <div class="progress-section">
+            <div class="progress-header">
+                <span>Learning: <strong id="learningRange">E, T</strong></span>
+                <span class="progress-hint">Click a letter to set your level</span>
+            </div>
+            <div class="letter-selector" id="letterSelector"></div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-status" id="progressStatus">Get 90% over 50 attempts to auto-advance</div>
+        </div>
+
+        <!-- Reference (mobile only) -->
+        <div class="reference" id="mobileReference">
+            <div class="reference-title">Morse Reference (click to hear)</div>
+            <div class="reference-grid" id="referenceGrid"></div>
+                    </div>
+                    </div>
+
+        <!-- Right Sidebar: N-Z -->
+        <div class="sidebar" id="sidebarRight"></div>
+            </div>
+
+    <!-- Toasts -->
+    <div class="toast" id="unlockToast">
+        <span>🎉</span>
+        <span id="unlockText">New letter unlocked!</span>
+        <button class="toast-btn" onclick="confirmAdvance()">Learn it →</button>
+        </div>
+
+    <div class="toast warning" id="struggleToast">
+        <span>💪</span>
+        <span>Struggling? Review previous letters.</span>
+        <button class="toast-btn" onclick="goBack()">Go back</button>
+    </div>
+
+    <script>
+        // Letter sequence by frequency (E and T first, then most common)
+        const LETTERS = ['E', 'T', 'A', 'O', 'I', 'N', 'S', 'H', 'R', 'D', 'L', 'C', 'U', 'M', 'W', 'F', 'G', 'Y', 'P', 'B', 'V', 'K', 'J', 'X', 'Q', 'Z'];
+        
+        const MORSE = {
+            'A': '.-', 'B': '-...', 'C': '-.-.', 'D': '-..', 'E': '.', 'F': '..-.',
+            'G': '--.', 'H': '....', 'I': '..', 'J': '.---', 'K': '-.-', 'L': '.-..',
+            'M': '--', 'N': '-.', 'O': '---', 'P': '.--.', 'Q': '--.-', 'R': '.-.',
+            'S': '...', 'T': '-', 'U': '..-', 'V': '...-', 'W': '.--', 'X': '-..-',
+            'Y': '-.--', 'Z': '--..'
+        };
+        
+        // Words and phrases buildable from learned letters
+        // Organized by minimum letters needed (index in LETTERS array)
+        const WORDS = [
+            // E, T (2 letters)
+            'TEE',
+            // + A, O (4 letters)
+            'ATE', 'EAT', 'TEA', 'TOE', 'TOO', 'TAT', 'OAT',
+            // + I, N (6 letters)
+            'TIN', 'TAN', 'ANT', 'NOT', 'NIT', 'INN', 'ION', 'INTO', 'NATION',
+            // + S, H (8 letters)
+            'SIT', 'SET', 'THE', 'HIT', 'HIS', 'HAS', 'HAT', 'HOT', 'SHE', 'THIS', 'THAT',
+            'SHINE', 'SAINT', 'NOISE', 'THOSE', 'THESE', 'STATION',
+            // + R, D (10 letters)
+            'RED', 'RAN', 'RAT', 'RID', 'HAD', 'DID', 'AND', 'END', 'RIDE', 'SIDE', 'THEN',
+            'TRAIN', 'ROADS', 'RAISE', 'THEIR', 'THIRD', 'THREAD', 'RAINED', 'HARDEN',
+            // + L, C (12 letters)
+            'LET', 'LOT', 'LAD', 'CAN', 'CAT', 'COT', 'CALL', 'COLD', 'HELD',
+            'CASTLE', 'LISTEN', 'SILENT', 'CANDLE', 'CIRCLE', 'CHILDREN', 'CENTRAL',
+            // + U, M (14 letters)
+            'MAN', 'MEN', 'MUD', 'SUM', 'RUM', 'MUCH', 'MUST', 'COME', 'HOME',
+            'MUSIC', 'HUMAN', 'MEDIUM', 'CUSTOM', 'MUSICAL', 'DOCUMENT', 'MOUNTAIN',
+            // + W, F (16 letters)
+            'WAS', 'WAR', 'WET', 'WIN', 'FOR', 'FAN', 'FIT', 'WITH', 'FROM', 'WHAT', 'WHEN',
+            'FLOWER', 'WINTER', 'FOLLOW', 'WONDERFUL', 'WATCHFUL', 'FAITHFUL',
+            // + G, Y (18 letters)
+            'GYM', 'GUY', 'GAY', 'YET', 'YES', 'GRAY', 'YOUNG', 'ANGRY', 'SIGHT',
+            'MIGHTY', 'FLYING', 'CRYING', 'HUNGRY', 'STAYING', 'ANYTHING',
+            // + P, B (20 letters)
+            'PIG', 'BIG', 'BAD', 'BED', 'PEN', 'PAY', 'BAY', 'BABY', 'HAPPY', 'BRING',
+            'PROBLEM', 'PUBLISH', 'CAPABLE', 'PROBABLE', 'BIRTHDAY', 'HOPEFULLY',
+            // + V, K (22 letters)
+            'VAN', 'KEY', 'SKY', 'VERY', 'FIVE', 'GIVE', 'OVER', 'EVEN', 'KING', 'KICK',
+            'VIKING', 'INVOKE', 'REVOKE', 'SURVIVE', 'DISCOVER', 'ACTIVE',
+            // + J, X (24 letters)
+            'JAM', 'JAR', 'JOB', 'JOY', 'BOX', 'FOX', 'MIX', 'WAX', 'SIX', 'TAXI',
+            'MAJOR', 'JINXED', 'JOYFUL', 'GALAXY', 'COMPLEX', 'EXACTLY', 'SUBJECT',
+            // + Q, Z (26 letters - all!)
+            'ZOO', 'ZIP', 'ZERO', 'ZONE', 'QUIZ', 'QUIT', 'QUEEN', 'QUICK', 'QUIET',
+            'FREEZE', 'BREEZE', 'PIZZAZ', 'QUICKLY', 'EQUALLY', 'SQUEEZE', 'RECOGNIZE'
+        ];
+        
+        // Phrases for advanced practice (10+ letters learned)
+        const PHRASES = [
+            // 10 letters (through D)
+            'THE END', 'IS IT', 'IT IS', 'AND THE', 'IN THE',
+            // 12 letters (through C)
+            'CALL IT', 'LET IT', 'CAN DO', 'THE LIST', 'ALL DONE',
+            // 14 letters (through M)
+            'COME IN', 'MUCH MORE', 'THE MAN', 'MUST DO', 'SOME TIME',
+            // 16 letters (through F)
+            'WHAT IF', 'FROM NOW', 'WITH US', 'FIRST AID', 'WAIT FOR',
+            // 18 letters (through Y)
+            'VERY GOOD', 'STAY SAFE', 'MANY WAYS', 'YOUNG MAN', 'HAPPY DAY',
+            // 20 letters (through B)
+            'BRING IT', 'BIG PROBLEM', 'HAPPY BIRTHDAY', 'BEST WISHES', 'POSSIBLY',
+            // 22+ letters
+            'OVER AND OUT', 'VERY WELL', 'THANK YOU', 'GOOD LUCK', 'STAND BY',
+            // Ham radio phrases
+            'CQ CQ CQ', 'DE', 'QSL', 'RST', 'SEVENTY THREE', 'BEST REGARDS'
+        ];
+        
+        const ENCOURAGEMENTS = ['Perfect!', 'Great!', 'Nice!', 'Excellent!', '🎯', '✨', 'Spot on!'];
+        
+        let audioCtx = null;
+        let isMuted = false;
+        
+        let state = {
+            phase: 'welcome',
+            letters: 2,  // Start with E and T
+            current: '',
+            levelAttempts: 0,
+            levelCorrect: 0,
+            totalAttempts: 0,
+            totalCorrect: 0,
+            streak: 0,
+            consecutiveWrong: 0,
+            replayCount: 0,
+            isPlaying: false,
+            autoTimer: null,
+            hintTimer: null,
+            inactivityTimer: null,
+            hintsRevealed: 0,
+            lastInteraction: Date.now(),
+            soundsStopped: false
+        };
+
+        // Audio
+        async function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') await audioCtx.resume();
+        }
+        
+        function toggleMute() {
+            isMuted = !isMuted;
+            document.getElementById('muteBtn').textContent = isMuted ? '🔇' : '🔊';
+            document.getElementById('muteBtn').classList.toggle('muted', isMuted);
+        }
+        
+        async function playMorse(text, showVisual = true) {
+            if (state.isPlaying || isMuted) return;
+            state.isPlaying = true;
+            await initAudio();
+            
+            const wpm = 20;
+            const dot = 1.2 / wpm;
+            const dash = dot * 3;
+            const gap = dot;
+            const letterGap = dot * 12; // Big gap for learning
+            
+            const display = document.getElementById('morseLive');
+            if (showVisual) display.innerHTML = '';
+            
+            let time = audioCtx.currentTime + 0.05;
+            let visualDelay = 50;
+            
+            const wordGap = dot * 20; // Longer gap between words in phrases
+            
+            for (let c = 0; c < text.length; c++) {
+                const char = text[c];
+                
+                // Handle space between words
+                if (char === ' ') {
+                    if (showVisual) {
+                        setTimeout(() => {
+                            const sp = document.createElement('span');
+                            sp.textContent = '   ';
+                            sp.style.opacity = '0.3';
+                            display.appendChild(sp);
+                        }, visualDelay);
+                    }
+                    visualDelay += wordGap * 1000;
+                    time += wordGap;
+                    continue;
+                }
+                
+                const morse = MORSE[char];
+                if (!morse) continue;
+                
+                for (let i = 0; i < morse.length; i++) {
+                    const sym = morse[i];
+                    const dur = sym === '.' ? dot : dash;
+                    
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(650, time);
+                    
+                    gain.gain.setValueAtTime(0, time);
+                    gain.gain.linearRampToValueAtTime(0.4, time + 0.01);
+                    gain.gain.setValueAtTime(0.4, time + dur - 0.01);
+                    gain.gain.linearRampToValueAtTime(0, time + dur);
+                    
+                    osc.start(time);
+                    osc.stop(time + dur);
+                    
+                    if (showVisual) {
+                        const symbol = sym === '.' ? '•' : '—';
+                        setTimeout(() => {
+                            const span = document.createElement('span');
+                            span.className = 'morse-symbol';
+                            span.textContent = symbol;
+                            display.appendChild(span);
+                        }, visualDelay);
+                    }
+                    
+                    visualDelay += (dur + gap) * 1000;
+                    time += dur + gap;
+                }
+                
+                // Gap after letter (but not if next char is space or end)
+                if (c < text.length - 1 && text[c + 1] !== ' ') {
+                    if (showVisual) {
+                        setTimeout(() => {
+                            const sp = document.createElement('span');
+                            sp.textContent = ' ';
+                            display.appendChild(sp);
+                        }, visualDelay);
+                    }
+                    visualDelay += letterGap * 1000;
+                    time += letterGap;
+                }
+            }
+            
+            await new Promise(r => setTimeout(r, (time - audioCtx.currentTime) * 1000 + 100));
+            state.isPlaying = false;
+        }
+        
+        async function playWrong() {
+            if (isMuted) return;
+            await initAudio();
+            const t = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, t);
+            osc.frequency.linearRampToValueAtTime(100, t + 0.12);
+            gain.gain.setValueAtTime(0.25, t);
+            gain.gain.linearRampToValueAtTime(0, t + 0.12);
+            osc.start(t);
+            osc.stop(t + 0.12);
+        }
+        
+        async function playCorrect() {
+            if (isMuted) return;
+            await initAudio();
+            const t = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, t);
+            osc.frequency.setValueAtTime(1100, t + 0.06);
+            gain.gain.setValueAtTime(0.15, t);
+            gain.gain.linearRampToValueAtTime(0, t + 0.12);
+            osc.start(t);
+            osc.stop(t + 0.12);
+        }
+
+        // Helpers
+        function getLetters() {
+            return LETTERS.slice(0, state.letters);
+        }
+        
+        function getMorseDisplay(text) {
+            return text.split('').map(c => MORSE[c]?.replace(/\./g, '•').replace(/-/g, '—') || '').join('  ');
+        }
+        
+        function getAvailableWords() {
+            const letters = getLetters();
+            return WORDS.filter(w => w.split('').every(c => letters.includes(c)));
+        }
+        
+        function getAvailablePhrases() {
+            const letters = getLetters();
+            return PHRASES.filter(p => p.split('').every(c => c === ' ' || letters.includes(c)));
+        }
+        
+        function pickQuestion() {
+            const letters = getLetters();
+            const roll = Math.random();
+            
+            // With 10+ letters, 15% chance for phrases
+            if (letters.length >= 10) {
+                const phrases = getAvailablePhrases();
+                if (phrases.length > 0 && roll < 0.15) {
+                    return phrases[Math.floor(Math.random() * phrases.length)];
+                }
+            }
+            
+            // Once we have 3+ letters, 35% chance to use words
+            if (letters.length >= 3) {
+                const words = getAvailableWords();
+                if (words.length > 0 && roll < 0.50) { // 15% phrases + 35% words = 50% total
+                    return words[Math.floor(Math.random() * words.length)];
+                }
+            }
+            
+            // Otherwise single letter
+            return letters[Math.floor(Math.random() * letters.length)];
+        }
+
+        // Training flow
+        async function startTraining() {
+            await initAudio();
+            
+            document.getElementById('welcome').classList.add('hidden');
+            document.getElementById('training').style.display = 'block';
+            state.phase = 'training';
+            
+            updateStats();
+            updateProgress();
+            renderLetters();
+            renderReference();
+            
+            // Brief intro to first two letters
+            await showIntro();
+        }
+        
+        async function showIntro() {
+            const letters = getLetters();
+            
+            for (let i = 0; i < Math.min(letters.length, 2); i++) {
+                const letter = letters[i];
+                document.getElementById('status').textContent = `This is ${letter}:`;
+                document.getElementById('answerLetter').textContent = letter;
+                document.getElementById('answerMorse').textContent = getMorseDisplay(letter);
+            document.getElementById('feedback').textContent = '';
+                document.getElementById('morseLive').innerHTML = '';
+                
+                await playMorse(letter);
+                await new Promise(r => setTimeout(r, 800));
+            }
+            
+            nextQuestion();
+        }
+        
+        async function nextQuestion() {
+            clearTimeout(state.autoTimer);
+            clearTimeout(state.hintTimer);
+            clearTimeout(state.inactivityTimer);
+            
+            state.current = pickQuestion();
+            state.replayCount = 0;
+            state.hintsRevealed = 0;
+            state.soundsStopped = false;
+            
+            document.getElementById('morseLive').innerHTML = '';
+            document.getElementById('answerLetter').textContent = '';
+            document.getElementById('answerLetter').style.opacity = '1';
+            document.getElementById('answerMorse').textContent = '';
+            document.getElementById('feedback').textContent = '';
+            document.getElementById('feedback').className = 'feedback';
+            
+            const input = document.getElementById('answerInput');
+            input.value = '';
+            const charCount = state.current.replace(/ /g, '').length;
+            const hasSpace = state.current.includes(' ');
+            input.maxLength = state.current.length;
+            input.placeholder = hasSpace ? 'phrase' : (charCount > 1 ? charCount + ' letters' : '?');
+            input.focus();
+            
+            document.getElementById('status').textContent = '🎧 Listen...';
+            document.getElementById('status').classList.add('listening');
+            
+            resetInteraction();
+            startHintTimer();
+            
+            await playMorse(state.current);
+            
+            document.getElementById('status').textContent = hasSpace 
+                ? `Type the phrase (${state.current.split(' ').length} words)`
+                : (charCount > 1 ? `Type the ${charCount} letters` : 'What letter?');
+            document.getElementById('status').classList.remove('listening');
+            
+            startAutoReplay();
+        }
+        
+        function resetInteraction() {
+            state.lastInteraction = Date.now();
+            state.soundsStopped = false;
+            clearTimeout(state.inactivityTimer);
+            state.inactivityTimer = setTimeout(() => {
+                state.soundsStopped = true;
+                clearTimeout(state.autoTimer);
+                document.getElementById('status').textContent = 'Paused - click or type to continue';
+            }, 60000); // Stop after 60s inactivity
+        }
+        
+        function startHintTimer() {
+            clearTimeout(state.hintTimer);
+            state.hintsRevealed = 0;
+            state.hintTimer = setTimeout(revealNextHint, 15000);
+        }
+        
+        function revealNextHint() {
+            if (state.phase !== 'training' || state.hintsRevealed >= state.current.length) return;
+            
+            state.hintsRevealed++;
+            const revealed = state.current.substring(0, state.hintsRevealed);
+            const hidden = '·'.repeat(state.current.length - state.hintsRevealed);
+            
+            document.getElementById('answerLetter').textContent = revealed + hidden;
+            document.getElementById('answerLetter').style.opacity = '0.5';
+            
+            if (state.hintsRevealed < state.current.length) {
+                state.hintTimer = setTimeout(revealNextHint, 15000);
+            }
+        }
+        
+        function startAutoReplay() {
+            clearTimeout(state.autoTimer);
+            state.autoTimer = setTimeout(async () => {
+                if (state.phase === 'training' && !state.isPlaying && !state.soundsStopped) {
+                    state.replayCount++;
+                    document.getElementById('status').textContent = 'Listen again...';
+                    await playMorse(state.current);
+                    const hasSpace = state.current.includes(' ');
+                    const charCount = state.current.replace(/ /g, '').length;
+                    document.getElementById('status').textContent = hasSpace 
+                        ? `Type the phrase (${state.current.split(' ').length} words)`
+                        : (charCount > 1 ? `Type the ${charCount} letters` : 'What letter?');
+                    startAutoReplay(); // Keep looping until they answer
+                }
+            }, 4000);
+        }
+        
+        async function submitAnswer(answer) {
+            clearTimeout(state.autoTimer);
+            
+            const isCorrect = answer === state.current;
+            
+            state.totalAttempts++;
+            state.levelAttempts++;
+            
+            // Play what they typed so they hear the difference
+            document.getElementById('status').textContent = `You typed: ${answer}`;
+            await playMorse(answer, false);
+            
+            await new Promise(r => setTimeout(r, 300));
+            
+            if (isCorrect) {
+                state.totalCorrect++;
+                state.levelCorrect++;
+                state.streak++;
+                state.consecutiveWrong = 0;
+                
+                document.getElementById('struggleToast').classList.remove('show');
+                
+                await playCorrect();
+                document.getElementById('answerLetter').textContent = state.current;
+                document.getElementById('answerMorse').textContent = getMorseDisplay(state.current);
+                document.getElementById('feedback').textContent = ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
+                document.getElementById('feedback').className = 'feedback correct';
+                document.getElementById('status').textContent = '';
+                
+            } else {
+                state.streak = 0;
+                state.consecutiveWrong++;
+                
+                await playWrong();
+                
+                document.getElementById('answerLetter').textContent = state.current;
+                document.getElementById('answerMorse').textContent = getMorseDisplay(state.current);
+                document.getElementById('feedback').textContent = `Correct: "${state.current}"`;
+                document.getElementById('feedback').className = 'feedback wrong';
+                document.getElementById('status').textContent = 'Listen:';
+                
+                await playMorse(state.current);
+                
+                checkStruggle();
+            }
+            
+            updateStats();
+            updateProgress();
+            
+            if (checkAdvance()) return;
+            
+            setTimeout(() => nextQuestion(), isCorrect ? 1000 : 2000);
+        }
+        
+        
+        function checkAdvance() {
+            // Need 50 attempts with 90% accuracy (research-backed threshold)
+            // But if they've done 100+ attempts without advancing, lower to 80%
+            const minAttempts = 50;
+            const acc = state.levelAttempts > 0 ? state.levelCorrect / state.levelAttempts : 0;
+            
+            if (state.levelAttempts < minAttempts) return false;
+            
+            // Standard threshold is 90%, but allow 80% after 100 attempts to prevent frustration
+            const threshold = state.levelAttempts >= 100 ? 0.80 : 0.90;
+            
+            if (acc < threshold) return false;
+            
+            if (state.letters >= LETTERS.length) return false;
+            
+            const next = LETTERS[state.letters];
+            document.getElementById('unlockText').innerHTML = `<strong>${next}</strong> unlocked!`;
+            document.getElementById('unlockToast').classList.add('show');
+            
+            return true;
+        }
+        
+        function confirmAdvance() {
+            document.getElementById('unlockToast').classList.remove('show');
+            
+            state.letters++;
+            state.levelAttempts = 0;
+            state.levelCorrect = 0;
+            state.consecutiveWrong = 0;
+            
+            updateStats();
+            updateProgress();
+            renderLetterSelector();
+            renderSidebars();
+            renderReference();
+            
+            showNewLetter();
+        }
+        
+        async function showNewLetter() {
+            const letter = LETTERS[state.letters - 1];
+            
+            document.getElementById('status').textContent = `New letter: ${letter}`;
+            document.getElementById('answerLetter').textContent = letter;
+            document.getElementById('answerMorse').textContent = getMorseDisplay(letter);
+            document.getElementById('feedback').textContent = 'Listen and learn';
+            document.getElementById('feedback').className = 'feedback';
+            document.getElementById('morseLive').innerHTML = '';
+            
+            await playMorse(letter);
+            await new Promise(r => setTimeout(r, 600));
+            await playMorse(letter);
+            
+            setTimeout(() => nextQuestion(), 1500);
+        }
+        
+        function goBack() {
+            document.getElementById('struggleToast').classList.remove('show');
+            document.getElementById('unlockToast').classList.remove('show');
+            
+            if (state.letters > 2) state.letters--;
+            
+            state.levelAttempts = 0;
+            state.levelCorrect = 0;
+            state.consecutiveWrong = 0;
+            
+            updateStats();
+            updateProgress();
+            renderLetterSelector();
+            renderSidebars();
+            renderReference();
+            
+            nextQuestion();
+        }
+        
+        function checkStruggle() {
+            // If doing poorly (under 50% over 20+ attempts), suggest going back
+            if (state.levelAttempts >= 20 && state.letters > 2) {
+                const acc = state.levelCorrect / state.levelAttempts;
+                if (acc < 0.5) {
+                    document.getElementById('struggleToast').classList.add('show');
+                }
+            }
+            
+            // Also check consecutive wrong
+            if (state.consecutiveWrong >= 5 && state.letters > 2) {
+                document.getElementById('struggleToast').classList.add('show');
+            }
+        }
+        
+        function updateStats() {
+            const acc = state.totalAttempts > 0 ? Math.round(state.totalCorrect / state.totalAttempts * 100) : 0;
+            document.getElementById('statAccuracy').textContent = acc + '%';
+            document.getElementById('statStreak').textContent = state.streak;
+            document.getElementById('statLetters').textContent = state.letters;
+            document.getElementById('statTotal').textContent = state.totalAttempts;
+        }
+        
+        function updateProgress() {
+            const acc = state.levelAttempts > 0 ? Math.round(state.levelCorrect / state.levelAttempts * 100) : 0;
+            const threshold = state.levelAttempts >= 100 ? 80 : 90;
+            const meetsAccuracy = acc >= threshold;
+            const meetsAttempts = state.levelAttempts >= 50;
+            
+            // Progress bar
+            const progress = Math.min(state.levelAttempts / 50, 1) * 100;
+            const fill = document.getElementById('progressFill');
+            fill.style.width = progress + '%';
+            fill.style.background = (meetsAccuracy && meetsAttempts) ? 'var(--green)' : 'var(--yellow)';
+            
+            // Status text
+            let status = `${state.levelAttempts}/50 • ${acc}%`;
+            if (meetsAttempts && meetsAccuracy) {
+                status = `✓ Ready to advance! ${acc}% accuracy`;
+            } else if (meetsAttempts && !meetsAccuracy) {
+                status = `${acc}% accuracy (need ${threshold}% to auto-advance)`;
+            }
+            document.getElementById('progressStatus').textContent = status;
+            
+            // Update learning range display
+            const letters = getLetters();
+            document.getElementById('learningRange').textContent = letters.join(', ');
+        }
+        
+        function renderLetters() {
+            renderLetterSelector();
+        }
+        
+        function renderLetterSelector() {
+            const container = document.getElementById('letterSelector');
+            container.innerHTML = '';
+            
+            const learned = getLetters();
+            
+            LETTERS.forEach((letter, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'letter-btn';
+                btn.textContent = letter;
+                
+                const letterIndex = index + 1; // 1-based for comparison with state.letters
+                
+                if (letterIndex < state.letters) {
+                    btn.classList.add('learned');
+                } else if (letterIndex === state.letters) {
+                    btn.classList.add('current');
+                }
+                
+                btn.onclick = () => setLevel(letterIndex);
+                btn.title = `Learn up to ${letter} (${letterIndex} letters)`;
+                
+                container.appendChild(btn);
+            });
+        }
+        
+        function setLevel(newLevel) {
+            // Minimum 2 letters (E and T)
+            newLevel = Math.max(2, Math.min(newLevel, LETTERS.length));
+            
+            if (newLevel === state.letters) return;
+            
+            state.letters = newLevel;
+            state.levelAttempts = 0;
+            state.levelCorrect = 0;
+            state.consecutiveWrong = 0;
+            
+            updateStats();
+            updateProgress();
+            renderLetterSelector();
+            renderSidebars();
+            renderReference();
+            
+            // Show the new letter if advancing
+            if (state.phase === 'training') {
+                showNewLetter();
+            }
+        }
+        
+        function renderReference() {
+            const grid = document.getElementById('referenceGrid');
+            grid.innerHTML = '';
+            
+            const learned = getLetters();
+            
+            LETTERS.forEach(l => {
+                const item = document.createElement('div');
+                item.className = 'ref-item' + (learned.includes(l) ? ' learned' : '');
+                item.innerHTML = `<div class="ref-letter">${l}</div><div class="ref-morse">${getMorseDisplay(l)}</div>`;
+                item.onclick = () => playMorse(l);
+                grid.appendChild(item);
+            });
+            
+            // Render sidebars
+            renderSidebars();
+        }
+        
+        function renderSidebars() {
+            const learned = getLetters();
+            const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+            const leftLetters = alphabet.slice(0, 13); // A-M
+            const rightLetters = alphabet.slice(13);   // N-Z
+            
+            const leftSidebar = document.getElementById('sidebarLeft');
+            const rightSidebar = document.getElementById('sidebarRight');
+            
+            leftSidebar.innerHTML = '<h3>A – M</h3><div class="sidebar-list" id="leftList"></div>';
+            rightSidebar.innerHTML = '<h3>N – Z</h3><div class="sidebar-list" id="rightList"></div>';
+            
+            const leftList = document.getElementById('leftList');
+            const rightList = document.getElementById('rightList');
+            
+            leftLetters.forEach(l => {
+                const isLearned = learned.includes(l);
+                const item = document.createElement('div');
+                item.className = 'sidebar-item' + (isLearned ? ' learned' : ' locked');
+                item.innerHTML = `<span class="letter">${l}</span><span class="morse">${getMorseDisplay(l)}</span>`;
+                item.onclick = () => playMorse(l);
+                leftList.appendChild(item);
+            });
+            
+            rightLetters.forEach(l => {
+                const isLearned = learned.includes(l);
+                const item = document.createElement('div');
+                item.className = 'sidebar-item' + (isLearned ? ' learned' : ' locked');
+                item.innerHTML = `<span class="letter">${l}</span><span class="morse">${getMorseDisplay(l)}</span>`;
+                item.onclick = () => playMorse(l);
+                rightList.appendChild(item);
+            });
+        }
+        
+        function resetProgress() {
+            if (!confirm('Reset all progress?')) return;
+            
+            state = {
+                phase: 'welcome',
+                letters: 2,
+                current: '',
+                levelAttempts: 0,
+                levelCorrect: 0,
+                totalAttempts: 0,
+                totalCorrect: 0,
+                streak: 0,
+                consecutiveWrong: 0,
+                replayCount: 0,
+                isPlaying: false,
+                autoTimer: null
+            };
+            
+            document.getElementById('welcome').classList.remove('hidden');
+            document.getElementById('training').style.display = 'none';
+            document.getElementById('unlockToast').classList.remove('show');
+            document.getElementById('struggleToast').classList.remove('show');
+            
+            updateStats();
+            updateProgress();
+            renderLetters();
+            renderReference();
+        }
+
+        // Input handling
+        document.getElementById('answerInput').addEventListener('keydown', async (e) => {
+            resetInteraction();
+            
+            // Resume if sounds were stopped
+            if (state.soundsStopped && state.phase === 'training') {
+                state.soundsStopped = false;
+                startAutoReplay();
+            }
+            
+            if (e.key === 'Enter') {
+                const input = e.target;
+                const answer = input.value.toUpperCase().trim();
+                
+                if (!answer) {
+                    // Manual replay on Enter with empty input
+                    state.replayCount++;
+                    document.getElementById('status').textContent = 'Replaying...';
+                    await playMorse(state.current);
+                    const hasSpace = state.current.includes(' ');
+                    const charCount = state.current.replace(/ /g, '').length;
+                    document.getElementById('status').textContent = hasSpace 
+                        ? `Type the phrase (${state.current.split(' ').length} words)`
+                        : (charCount > 1 ? `Type the ${charCount} letters` : 'What letter?');
+                    startAutoReplay();
+                    return;
+                }
+                
+                submitAnswer(answer);
+            }
+        });
+        
+        document.getElementById('answerInput').addEventListener('input', (e) => {
+            resetInteraction();
+            clearTimeout(state.hintTimer); // Stop hints once they start typing
+            
+            // Resume if sounds were stopped
+            if (state.soundsStopped && state.phase === 'training') {
+                state.soundsStopped = false;
+                startAutoReplay();
+            }
+            
+            const input = e.target;
+            const value = input.value.toUpperCase();
+            // Auto-submit when length matches (for words/phrases) or valid single letter
+            if (value.length >= state.current.length && /^[a-zA-Z\s]+$/.test(value)) {
+                clearTimeout(state.autoTimer);
+                setTimeout(() => {
+                    if (state.phase === 'training') {
+                        submitAnswer(value.trim().replace(/\s+/g, ' '));
+                    }
+                }, 100);
+            }
+        });
+        
+        // Global keyboard - click reference to hear
+        document.addEventListener('keydown', async (e) => {
+            if (e.target.tagName === 'INPUT') return;
+            
+            resetInteraction();
+            
+            // Resume if sounds were stopped
+            if (state.soundsStopped && state.phase === 'training') {
+                state.soundsStopped = false;
+                document.getElementById('answerInput').focus();
+                startAutoReplay();
+                return;
+            }
+            
+            const l = e.key.toUpperCase();
+            if (MORSE[l]) {
+                e.preventDefault();
+                await initAudio();
+                playMorse(l);
+            }
+        });
+        
+        // Click on main area to resume if paused
+        document.querySelector('.main-area').addEventListener('click', () => {
+            if (state.soundsStopped && state.phase === 'training') {
+                resetInteraction();
+                state.soundsStopped = false;
+                document.getElementById('answerInput').focus();
+                const hasSpace = state.current.includes(' ');
+                const charCount = state.current.replace(/ /g, '').length;
+                document.getElementById('status').textContent = hasSpace 
+                    ? `Type the phrase (${state.current.split(' ').length} words)`
+                    : (charCount > 1 ? `Type the ${charCount} letters` : 'What letter?');
+                startAutoReplay();
+            }
+        });
+
+        // Init
+        updateStats();
+        updateProgress();
+        renderLetterSelector();
+        renderSidebars();
+        renderReference();
+    </script>
+</body>
+</html>
