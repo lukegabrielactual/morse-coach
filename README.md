@@ -7,6 +7,16 @@
 A vibecoding project to learn Morse code the right way. I kept blowing up my friends in *Keep Talking and Nobody Explodes* because I couldn't handle the Morse modules. Existing trainers online didnt work for me —  So I built this.
 
 
+## 🌐 Website
+
+Live at **[morsecoach.com](https://morsecoach.com)** *(once the domain is configured — see [Deploying](#-deploying))*.
+
+The site is two static files, no build step:
+
+- `index.html` — landing page (features, how it works, the research)
+- `app.html` — the trainer itself
+
+
 ## 🚀 Try It
 
 
@@ -38,13 +48,28 @@ This trainer incorporates features based on studies about how we learn and an ad
 ## 🚀 Getting Started
 
 
-Simply open `index.html` in any modern browser. No server required!
+Just visit **[morsecoach.com](https://morsecoach.com)** — or run it locally. No server, no build, no dependencies:
 
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/morse-coach.git
-open morse-coach/index.html
+git clone https://github.com/lukegabrielactual/morse-coach.git
+open morse-coach/index.html   # landing page
+open morse-coach/app.html     # jump straight to the trainer
 ```
+
+
+## 🌍 Deploying
+
+The site deploys to **GitHub Pages** via [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) on every push to `main`. To go live:
+
+1. **Enable Pages:** repo **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+2. **Register the domain:** `morsecoach.com` (or edit the [`CNAME`](CNAME) file to your own).
+3. **Point DNS** at GitHub Pages:
+   - Apex (`morsecoach.com`) → four `A` records: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
+   - `www` → `CNAME` to `lukegabrielactual.github.io`
+4. In **Settings → Pages**, set the custom domain to `morsecoach.com` and enable **Enforce HTTPS**.
+
+> **Order matters:** register the domain and point DNS *before* merging the `CNAME` to `main`. A live `CNAME` for an unregistered domain will make the default `github.io` URL redirect to a domain that doesn't resolve yet. If you'd rather not use a custom domain at all, delete `CNAME` and the site stays at `https://lukegabrielactual.github.io/morse-coach/`.
 
 
 ## 🎮 How It Works
