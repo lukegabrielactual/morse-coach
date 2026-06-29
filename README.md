@@ -58,18 +58,32 @@ open morse-coach/app.html     # jump straight to the trainer
 ```
 
 
-## 🌍 Deploying
+## 🌍 Deploying (Cloudflare Pages)
 
-The site deploys to **GitHub Pages** via [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) on every push to `main`. To go live:
+The site is plain static files, so it deploys to **Cloudflare Pages** with no build step. Everything — hosting, DNS, and SSL — lives in one Cloudflare account.
 
-1. **Enable Pages:** repo **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-2. **Register the domain:** `morsecoach.com` (or edit the [`CNAME`](CNAME) file to your own).
-3. **Point DNS** at GitHub Pages:
-   - Apex (`morsecoach.com`) → four `A` records: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
-   - `www` → `CNAME` to `lukegabrielactual.github.io`
-4. In **Settings → Pages**, set the custom domain to `morsecoach.com` and enable **Enforce HTTPS**.
+**1. Register the domain** (one-time, dashboard only): in Cloudflare, **Domain Registration → Register Domains**, search `morsecoach.com`, and complete checkout (~$10/yr for `.com`). This adds the zone to your account automatically.
 
-> **Order matters:** register the domain and point DNS *before* merging the `CNAME` to `main`. A live `CNAME` for an unregistered domain will make the default `github.io` URL redirect to a domain that doesn't resolve yet. If you'd rather not use a custom domain at all, delete `CNAME` and the site stays at `https://lukegabrielactual.github.io/morse-coach/`.
+**2. Create the Pages project** — connect this repo:
+
+- Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git**
+- Pick `lukegabrielactual/morse-coach`, production branch `main`
+- Build settings:
+  - **Framework preset:** `None`
+  - **Build command:** *(leave empty)*
+  - **Build output directory:** `/`
+
+Cloudflare rebuilds and redeploys on every push to `main`.
+
+**3. Add the custom domain** — in the Pages project → **Custom domains → Set up a domain** → `morsecoach.com` (and `www.morsecoach.com`). Because the domain is in the same account, Cloudflare creates the DNS records and provisions SSL for you.
+
+Until the custom domain is attached, the site is live at the project's `*.pages.dev` URL.
+
+<details>
+<summary>Alternative: deploy from CI with Wrangler</summary>
+
+If you'd rather push from GitHub Actions instead of Cloudflare's Git integration, use [`cloudflare/wrangler-action`](https://github.com/cloudflare/wrangler-action) with `pages deploy . --project-name=morse-coach`, and add `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` as repo secrets. The Git integration above needs none of this.
+</details>
 
 
 ## 🎮 How It Works
